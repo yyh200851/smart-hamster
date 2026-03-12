@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 仓鼠图标 -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,30 C42,30 32,40 32,52 C32,58 35,63 40,67 C35,70 32,75 32,80 C32,88 39,95 48,95 L60,95 C69,95 76,88 76,80 C76,75 73,70 68,67 C73,63 76,58 76,52 C76,40 66,30 54,30 Z"/>
+    <path
+        android:fillColor="#333333"
+        android:pathData="M44,48 A3,4 0 1,1 44,48.1"/>
+    <path
+        android:fillColor="#333333"
+        android:pathData="M64,48 A3,4 0 1,1 64,48.1"/>
+    <path
+        android:fillColor="#FF6B6B"
+        android:pathData="M50,58 A2,1.5 0 1,1 50,58.1"/>
+</vector>

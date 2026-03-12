@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#FF9F43">
+    <title>智能仓鼠 - 产品查找</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: linear-gradient(135deg, #FF9F43 0%, #FECA57 100%); min-height: 100vh; overflow-x: hidden; }
+        
+        .page { display: none; min-height: 100vh; }
+        .page.active { display: flex; flex-direction: column; }
+        
+        /* 首页 */
+        .home { align-items: center; justify-content: center; padding: 24px; }
+        .logo { width: 96px; height: 96px; background: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 20px rgba(0,0,0,0.15); margin-bottom: 16px; }
+        .logo span { font-size: 48px; }
+        .home h1 { color: white; font-size: 32px; font-weight: bold; text-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .home .subtitle { color: rgba(255,255,255,0.8); margin-top: 8px; }
+        
+        .search-box { width: 100%; max-width: 400px; background: white; border-radius: 16px; padding: 8px; display: flex; margin-top: 32px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+        .search-box input { flex: 1; border: none; outline: none; padding: 12px 16px; font-size: 16px; }
+        .search-box button { background: #FF9F43; color: white; border: none; padding: 12px 24px; border-radius: 12px; font-size: 16px; font-weight: 500; }
+        
+        /* 上传区域 */
+        .upload-section { width: 100%; max-width: 400px; margin-top: 24px; }
+        .upload-title { color: white; font-size: 14px; margin-bottom: 12px; text-align: center; }
+        
+        .upload-buttons { display: flex; gap: 12px; }
+        .upload-btn { flex: 1; background: rgba(255,255,255,0.2); border: 2px dashed rgba(255,255,255,0.5); border-radius: 16px; padding: 20px; text-align: center; cursor: pointer; transition: all 0.3s; }
+        .upload-btn:active { background: rgba(255,255,255,0.3); transform: scale(0.98); }
+        .upload-btn span { font-size: 32px; display: block; }
+        .upload-btn p { color: white; margin-top: 8px; font-size: 14px; }
+        
+        /* 预览图 */
+        .preview-section { width: 100%; max-width: 400px; margin-top: 16px; display: none; }
+        .preview-section.active { display: block; }
+        .preview-img { width: 100%; height: 200px; object-fit: contain; border-radius: 12px; background: white; }
+        .preview-actions { display: flex; gap: 12px; margin-top: 12px; }
+        .preview-actions button { flex: 1; padding: 12px; border-radius: 12px; font-size: 14px; font-weight: 500; border: none; }
+        .btn-search { background: #FF9F43; color: white; }
+        .btn-clear { background: rgba(255,255,255,0.3); color: white; }
+        
+        .history { width: 100%; max-width: 400px; margin-top: 24px; }
+        .history h3 { color: rgba(255,255,255,0.8); font-size: 14px; margin-bottom: 12px; }
+        .history-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+        .history-tags button { background: rgba(255,255,255,0.3); color: white; border: none; padding: 8px 16px; border-radius: 20px; font-size: 14px; }
+        
+        /* 结果页 */
+        .result { padding: 16px; }
+        .result-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+        .result-header button { color: white; font-size: 18px; background: none; border: none; }
+        .result-header span { color: rgba(255,255,255,0.8); }
+        
+        .source-tags { display: flex; gap: 8px; margin-bottom: 12px; overflow-x: auto; padding-bottom: 8px; }
+        .source-tags button { white-space: nowrap; padding: 8px 16px; border-radius: 20px; font-size: 13px; border: none; }
+        .source-tags button.active { background: white; color: #FF9F43; }
+        .source-tags button:not(.active) { background: rgba(255,255,255,0.3); color: white; }
+        
+        .result-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; flex: 1; overflow-y: auto; padding-bottom: 100px; }
+        .result-item { position: relative; border-radius: 12px; overflow: hidden; cursor: pointer; background: white; }
+        .result-item:active { transform: scale(0.98); }
+        .result-item.selected { box-shadow: 0 0 0 4px white; }
+        .result-item img { width: 100%; height: 140px; object-fit: cover; background: #f0f0f0; }
+        .result-item .info { padding: 8px; }
+        .result-item .price { color: #FF9F43; font-weight: bold; font-size: 16px; }
+        .result-item .title { font-size: 12px; color: #666; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 4px; }
+        .result-item .tag { position: absolute; top: 8px; right: 8px; background: #FF9F43; color: white; font-size: 12px; padding: 4px 8px; border-radius: 12px; }
+        
+        .result-footer { position: fixed; bottom: 0; left: 0; right: 0; background: white; padding: 16px; display: flex; gap: 12px; box-shadow: 0 -4px 20px rgba(0,0,0,0.1); }
+        .result-footer button { flex: 1; padding: 14px; border-radius: 12px; font-size: 16px; font-weight: 500; }
+        .btn-confirm { background: #FF9F43; color: white; border: none; }
+        .btn-correct { background: #f0f0f0; color: #333; border: none; }
+        
+        /* 弹窗 */
+        .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); align-items: center; justify-content: center; padding: 16px; z-index: 100; }
+        .modal.active { display: flex; }
+        .modal-content { background: white; border-radius: 16px; padding: 16px; max-width: 400px; width: 100%; }
+        .modal-content img { width: 100%; height: 200px; object-fit: contain; border-radius: 8px; background: #f5f5f5; }
+        .modal-content p { text-align: center; font-size: 16px; font-weight: 500; margin-bottom: 12px; }
+        .modal-content .price { text-align: center; color: #FF9F43; font-size: 20px; font-weight: bold; margin-bottom: 12px; }
+        .modal-buttons { display: flex; gap: 12px; }
+        .modal-buttons button { flex: 1; padding: 14px; border-radius: 12px; font-size: 16px; font-weight: 500; border: none; }
+        .btn-yes { background: #4CAF50; color: white; }
+        .btn-no { background: #f44336; color: white; }
+        
+        /* 摄像头页 */
+        .camera { position: relative; background: black; }
+        .camera video { width: 100%; height: 100vh; object-fit: cover; }
+        
+        .camera-header { position: absolute; top: 0; left: 0; right: 0; padding: 16px; display: flex; justify-content: space-between; align-items: center; background: linear-gradient(to bottom, rgba(0,0,0,0.7), transparent); color: white; z-index: 10; }
+        .camera-header button { color: white; font-size: 18px; background: none; border: none; }
+        .camera-header span { color: rgba(255,255,255,0.8); font-size: 14px; }
+        
+        .match-box { position: absolute; inset: 0; display: none; align-items: center; justify-content: pointer-events: none; z-index: 5; }
+        .match-box.active { display: flex; }
+        .match-box .outer { width: 240px; height: 240px; border: 4px solid #FF9F43; border-radius: 24px; animation: pulse 1.5s infinite; }
+        .match-box .inner { position: absolute; width: 200px; height: 200px; border: 4px solid #FFD700; border-radius: 16px; }
+        
+        @keyframes pulse { 0% { transform: scale(0.8); opacity: 1; } 100% { transform: scale(1.3); opacity: 0; } }
+        
+        .similarity { position: absolute; bottom: 100px; left: 50%; transform: translateX(-50%); padding: 12px 24px; border-radius: 24px; font-size: 20px; font-weight: bold; color: white; z-index: 10; }
+        .similarity.low { background: rgba(0,0,0,0.5); }
+        .similarity.mid { background: #FF9F43; }
+        .similarity.high { background: #4CAF50; }
+        
+        .camera-tip { position: absolute; bottom: 40px; left: 0; right: 0; text-align: center; color: rgba(255,255,255,0.7); font-size: 14px; z-index: 10; }
+        
+        /* 成功页 */
+        .success { position: fixed; inset: 0; background: #4CAF50; display: none; align-items: center; justify-content: center; flex-direction: column; z-index: 200; }
+        .success.active { display: flex; }
+        .success span { font-size: 64px; }
+        .success p { color: white; font-size: 28px; font-weight: bold; margin-top: 16px; }
+        .success .sim { color: rgba(255,255,255,0.8); margin-top: 8px; }
+        
+        /* 加载动画 */
+        .loading { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); align-items: center; justify-content: center; flex-direction: column; z-index: 300; }
+        .loading.active { display: flex; }
+        .loading .spinner { width: 50px; height: 50px; border: 4px solid rgba(255,255,255,0.3); border-top-color: white; border-radius: 50%; animation: spin 1s linear infinite; }
+        .loading p { color: white; margin-top: 16px; font-size: 16px; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        
+        /* 空结果 */
+        .empty { flex: 1; display: none; align-items: center; justify-content: center; flex-direction: column; color: white; }
+        .empty.active { display: flex; }
+        .empty span { font-size: 48px; }
+        .empty p { font-size: 20px; margin-top: 16px; }
+        .empty small { color: rgba(255,255,255,0.7); margin-top: 8px; }
+    </style>
+</head>
+<body>
+    <!-- 首页 -->
+    <div id="home" class="page home active">
+        <div class="logo"><span>🐹</span></div>
+        <h1>智能仓鼠</h1>
+        <p class="subtitle">智能产品识别查找</p>
+        
+        <!-- 文字搜索 -->
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="输入产品名称和型号...">
+            <button onclick="doTextSearch()">搜索</button>
+        </div>
+        
+        <!-- 上传图片 -->
+        <div class="upload-section">
+            <p class="upload-title">或上传图片识别</p>
+            <div class="upload-buttons">
+                <!-- 相册选择 -->
+                <div class="upload-btn" id="uploadFromAlbum">
+                    <span>🖼️</span>
+                    <p>从相册选择</p>
+                </div>
+                <!-- 拍照 -->
+                <div class="upload-btn" id="uploadFromCamera">
+                    <span>📷</span>
+                    <p>拍照上传</p>
+                </div>
+            </div>
+            <!-- 隐藏的文件输入 -->
+            <input type="file" id="fileInput" accept="image/*" style="display:none">
+            <input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none">
+        </div>
+        
+        <!-- 图片预览 -->
+        <div class="preview-section" id="previewSection">
+            <img id="previewImg" class="preview-img" src="" alt="">
+            <div class="preview-actions">
+                <button class="btn-search" onclick="doImageSearch()">🔍 以图搜图</button>
+                <button class="btn-clear" onclick="clearImage()">✕ 清除</button>
+            </div>
+        </div>
+        
+        <!-- 历史记录 -->
+        <div class="history" id="historySection" style="display:none;">
+            <h3>最近搜索</h3>
+            <div class="history-tags" id="historyTags"></div>
+        </div>
+    </div>
+    
+    <!-- 结果页 -->
+    <div id="result" class="page result">
+        <div class="result-header">
+            <button onclick="goHome()">← 返回</button>
+            <span id="resultCount"></span>
+        </div>
+        
+        <!-- 数据源选择 -->
+        <div class="source-tags" id="sourceTags">
+            <button class="active" onclick="switchSource('all')">全部</button>
+            <button onclick="switchSource('taobao')">淘宝</button>
+            <button onclick="switchSource('jd')">京东</button>
+        </div>
+        
+        <div class="empty" id="emptyResult">
+            <span>🔍</span>
+            <p>未找到相关产品</p>
+            <small>试试其他关键词或图片</small>
+        </div>
+        
+        <div class="result-grid" id="resultGrid"></div>
+        
+        <div class="result-footer">
+            <button class="btn-confirm" onclick="showConfirm()">确认选择</button>
+            <button class="btn-correct" onclick="goHome()">重新搜索</button>
+        </div>
+        
+        <!-- 确认弹窗 -->
+        <div class="modal" id="confirmModal">
+            <div class="modal-content">
+                <img id="confirmImg" src="" alt="">
+                <p id="confirmTitle">请问您要找的是这款产品么？</p>
+                <p class="price" id="confirmPrice"></p>
+                <div class="modal-buttons">
+                    <button class="btn-yes" onclick="confirmTarget()">是</button>
+                    <button class="btn-no" onclick="closeModal()">否</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 摄像头页 -->
+    <div id="camera" class="page camera">
+        <video id="video" autoplay playsinline></video>
+        
+        <div class="camera-header">
+            <button onclick="backToResult()">← 退出</button>
+            <span id="targetTitle">目标产品</span>
+        </div>
+        
+        <div class="match-box" id="matchBox">
+            <div class="outer"></div>
+            <div class="inner"></div>
+        </div>
+        
+        <div class="similarity low" id="similarity">相似度: 0%</div>
+        
+        <div class="camera-tip" id="cameraTip">🔍 扫描中...</div>
+        
+        <!-- 成功页 -->
+        <div class="success" id="success">
+            <span>🎉</span>
+            <p>恭喜找到了!</p>
+            <p class="sim" id="finalSim"></p>
+        </div>
+    </div>
+    
+    <!-- 加载动画 -->
+    <div class="loading" id="loading">
+        <div class="spinner"></div>
+        <p id="loadingText">搜索中...</p>
+    </div>
+
+    <script>
+        // 状态
+        let currentPage = 'home';
+        let selectedIndex = 0;
+        let allResults = [];
+        let filteredResults = [];
+        let currentSource = 'all';
+        let targetImage = null;
+        let stream = null;
+        let detectTimer = null;
+        let similarity = 0;
+        let uploadedImageBase64 = null;
+        
+        // 页面切换
+        function showPage(page) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(page).classList.add('active');
+            currentPage = page;
+        }
+        
+        // 显示加载
+        function showLoading(text = '搜索中...') {
+            document.getElementById('loadingText').textContent = text;
+            document.getElementById('loading').classList.add('active');
+        }
+        
+        function hideLoading() {
+            document.getElementById('loading').classList.remove('active');
+        }
+        
+        // ========== 图片上传功能 ==========
+        
+        // 初始化上传按钮事件
+        document.addEventListener('DOMContentLoaded', function() {
+            // 相册按钮
+            document.getElementById('uploadFromAlbum').addEventListener('click', function() {
+                document.getElementById('fileInput').click();
+            });
+            
+            // 拍照按钮
+            document.getElementById('uploadFromCamera').addEventListener('click', function() {
+                document.getElementById('cameraInput').click();
+            });
+            
+            // 文件输入变化事件
+            document.getElementById('fileInput').addEventListener('change', handleImageUpload);
+            document.getElementById('cameraInput').addEventListener('change', handleImageUpload);
+        });
+        
+        // 图片上传处理
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            console.log('选择的文件:', file.name, file.size);
+            
+            // 读取图片
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                uploadedImageBase64 = e.target.result;
+                console.log('图片加载成功');
+                document.getElementById('previewImg').src = uploadedImageBase64;
+                document.getElementById('previewSection').classList.add('active');
+            };
+            reader.onerror = function(e) {
+                console.error('图片读取失败:', e);
+                alert('图片读取失败，请重试');
+            };
+            reader.readAsDataURL(file);
+            
+            // 清空输入，这样同一张图片可以再次选择
+            event.target.value = '';
+        }
+        
+        // 清除图片
+        function clearImage() {
+            uploadedImageBase64 = null;
+            document.getElementById('fileInput').value = '';
+            document.getElementById('cameraInput').value = '';
+            document.getElementById('previewSection').classList.remove('active');
+        }
+        
+        // ========== 搜索功能 ==========
+        
+        // 文字搜索
+        async function doTextSearch() {
+            const keyword = document.getElementById('searchInput').value.trim();
+            if (!keyword) return;
+            
+            saveHistory(keyword);
+            await searchProducts(keyword, 'text');
+        }
+        
+        // 以图搜图
+        async function doImageSearch() {
+            if (!uploadedImageBase64) {
+                alert('请先上传图片');
+                return;
+            }
+            await searchProducts('', 'image');
+        }
+        
+        // 搜索产品
+        async function searchProducts(keyword, searchType) {
+            showLoading(searchType === 'image' ? '图片识别中...' : '搜索中...');
+            
+            try {
+                // 模拟API调用
+                const results = await mockSearchAPI(keyword, searchType);
+                
+                allResults = results;
+                currentSource = 'all';
+                updateSourceButtons();
+                filterResults();
+                
+                hideLoading();
+                showPage('result');
+            } catch (error) {
+                hideLoading();
+                alert('搜索失败: ' + error.message);
+            }
+        }
+        
+        // 模拟搜索API - 使用稳定的图片源
+        async function mockSearchAPI(keyword, searchType) {
+            await new Promise(r => setTimeout(r, 800));
+            
+            // 使用 picsum.photos 作为稳定的图片源
+            // 这个服务在国内访问较快
+            const colors = ['FF9F43', 'FECA57', 'EE5A24', '74b9ff', 'a29bfe', 'fd79a8', '00cec9', '6c5ce7'];
+            const products = [];
+            
+            for (let i = 0; i < 12; i++) {
+                const source = i % 2 === 0 ? '淘宝' : '京东';
+                const price = (Math.random() * 900 + 99).toFixed(2);
+                const color = colors[i % colors.length];
+                
+                // 使用 picsum 随机图片，模拟商品图
+                const imgId = 100 + i;
+                const imgUrl = `https://picsum.photos/seed/${keyword || 'product'}${i}/400/400`;
+                
+                products.push({
+                    id: i,
+                    url: imgUrl,
+                    title: `${keyword || '同款商品'} ${source} 正品 ${i + 1}`,
+                    price: parseFloat(price),
+                    source: source,
+                    sales: Math.floor(Math.random() * 10000)
+                });
+            }
+            
+            return products;
+        }
+        
+        // 保存历史
+        function saveHistory(keyword) {
+            let history = JSON.parse(localStorage.getItem('searchHistory') || '[]');
+            history = [keyword, ...history.filter(h => h !== keyword)].slice(0, 10);
+            localStorage.setItem('searchHistory', JSON.stringify(history));
+        }
+        
+        // 加载历史
+        function loadHistory() {
+            const history = JSON.parse(localStorage.getItem('searchHistory') || '[]');
+            const section = document.getElementById('historySection');
+            const tags = document.getElementById('historyTags');
+            
+            if (history.length > 0) {
+                section.style.display = 'block';
+                tags.innerHTML = history.map(h => `<button onclick="searchFromHistory('${h}')">${h}</button>`).join('');
+            }
+        }
+        
+        function searchFromHistory(keyword) {
+            document.getElementById('searchInput').value = keyword;
+            doTextSearch();
+        }
+        
+        // 切换数据源
+        function switchSource(source) {
+            currentSource = source;
+            updateSourceButtons();
+            filterResults();
+        }
+        
+        function updateSourceButtons() {
+            document.querySelectorAll('#sourceTags button').forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.textContent === '全部' && currentSource === 'all') btn.classList.add('active');
+                if (btn.textContent === '淘宝' && currentSource === 'taobao') btn.classList.add('active');
+                if (btn.textContent === '京东' && currentSource === 'jd') btn.classList.add('active');
+            });
+        }
+        
+        function filterResults() {
+            if (currentSource === 'all') {
+                filteredResults = allResults;
+            } else {
+                filteredResults = allResults.filter(r => 
+                    (currentSource === 'taobao' && r.source === '淘宝') ||
+                    (currentSource === 'jd' && r.source === '京东')
+                );
+            }
+            renderResults();
+        }
+        
+        // 渲染结果
+        function renderResults() {
+            const grid = document.getElementById('resultGrid');
+            const empty = document.getElementById('emptyResult');
+            
+            if (filteredResults.length === 0) {
+                grid.style.display = 'none';
+                empty.classList.add('active');
+                document.getElementById('resultCount').textContent = '0 个结果';
+                return;
+            }
+            
+            grid.style.display = 'grid';
+            empty.classList.remove('active');
+            document.getElementById('resultCount').textContent = `找到 ${filteredResults.length} 个结果`;
+            
+            grid.innerHTML = filteredResults.map((item, i) => `
+                <div class="result-item ${i === selectedIndex ? 'selected' : ''}" onclick="selectImage(${i})">
+                    <img src="${item.url}" alt="${item.title}" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 400 400%22><rect fill=%22%23f0f0f0%22 width=%22400%22 height=%22400%22/><text x=%22200%22 y=%22200%22 text-anchor=%22middle%22 dy=%22.3em%22 fill=%22%23999%22>图片加载失败</text></svg>'">
+                    <div class="info">
+                        <div class="price">¥${item.price}</div>
+                        <div class="title">${item.title}</div>
+                    </div>
+                    ${i === selectedIndex ? '<span class="tag">已选择</span>' : ''}
+                </div>
+            `).join('');
+        }
+        
+        // 选择图片
+        function selectImage(index) {
+            selectedIndex = index;
+            renderResults();
+        }
+        
+        // 显示确认弹窗
+        function showConfirm() {
+            const item = filteredResults[selectedIndex];
+            document.getElementById('confirmImg').src = item.url;
+            document.getElementById('confirmPrice').textContent = `¥${item.price}`;
+            document.getElementById('confirmModal').classList.add('active');
+        }
+        
+        // 关闭弹窗
+        function closeModal() {
+            document.getElementById('confirmModal').classList.remove('active');
+        }
+        
+        // 确认目标
+        function confirmTarget() {
+            closeModal();
+            targetImage = filteredResults[selectedIndex];
+            document.getElementById('targetTitle').textContent = targetImage.title;
+            startCamera();
+            showPage('camera');
+        }
+        
+        // 返回首页
+        function goHome() {
+            stopCamera();
+            clearImage();
+            showPage('home');
+            loadHistory();
+        }
+        
+        // 返回结果页
+        function backToResult() {
+            stopCamera();
+            showPage('result');
+        }
+        
+        // 摄像头
+        async function startCamera() {
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: 'environment', zoom: 1 }
+                });
+                document.getElementById('video').srcObject = stream;
+                startDetect();
+            } catch (err) {
+                alert('无法访问摄像头: ' + err.message);
+                goHome();
+            }
+        }
+        
+        function stopCamera() {
+            if (detectTimer) {
+                clearInterval(detectTimer);
+                detectTimer = null;
+            }
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+                stream = null;
+            }
+            document.getElementById('success').classList.remove('active');
+        }
+        
+        // 模拟检测
+        function startDetect() {
+            detectTimer = setInterval(() => {
+                if (document.getElementById('success').classList.contains('active')) return;
+                
+                const base = 50 + Math.sin(Date.now() / 2000) * 25;
+                const noise = Math.random() * 15;
+                similarity = Math.min(98, Math.max(30, base + noise));
+                
+                updateSimilarityDisplay();
+                
+                if (similarity >= 96) {
+                    clearInterval(detectTimer);
+                    document.getElementById('finalSim').textContent = `相似度: ${similarity.toFixed(1)}%`;
+                    document.getElementById('success').classList.add('active');
+                    
+                    setTimeout(() => {
+                        goHome();
+                    }, 3000);
+                }
+            }, 200);
+        }
+        
+        function updateSimilarityDisplay() {
+            const el = document.getElementById('similarity');
+            const box = document.getElementById('matchBox');
+            const tip = document.getElementById('cameraTip');
+            
+            el.textContent = `相似度: ${similarity.toFixed(1)}%`;
+            
+            if (similarity >= 70) {
+                el.className = 'similarity high';
+                box.classList.add('active');
+                tip.textContent = '📍 发现相似产品，请拉近确认';
+            } else if (similarity >= 50) {
+                el.className = 'similarity mid';
+                box.classList.remove('active');
+                tip.textContent = '🔍 扫描中...';
+            } else {
+                el.className = 'similarity low';
+                box.classList.remove('active');
+                tip.textContent = '🔍 扫描中...';
+            }
+        }
+        
+        // 初始化
+        loadHistory();
+        
+        // 回车搜索
+        document.getElementById('searchInput').addEventListener('keypress', e => {
+            if (e.key === 'Enter') doTextSearch();
+        });
+    </script>
+</body>
+</html>
